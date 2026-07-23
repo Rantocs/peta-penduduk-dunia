@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WorldPop.id — Peta Persebaran & Kepadatan Penduduk Dunia</title>
+<title>WorldPop.id — Peta Persebaran & Kepadatan Penduduk Dunia 2015–2025</title>
+<meta name="description" content="Peta interaktif persebaran dan kepadatan penduduk global 210+ negara, data resmi UN World Population Prospects 2024, 2015-2025">
+<meta name="keywords" content="peta penduduk dunia, kepadatan penduduk, populasi global, world population map, demografi">
+<meta property="og:title" content="WorldPop.id — Peta Persebaran Penduduk Global">
+<meta property="og:description" content="Data populasi 210+ negara tahun 2015-2025, peta interaktif, analisis demografis real-time">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -389,6 +393,31 @@ footer a:hover{color:var(--cyan);}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
 .fade-in{animation:fadeIn .3s ease forwards;}
 
+/* ── DATA SOURCE BADGE ── */
+.data-source-badge{
+  position:absolute;bottom:4px;right:50%;transform:translateX(50%);
+  font-size:9px;font-family:var(--mono);color:var(--text-faint);
+  background:rgba(4,13,26,.7);padding:3px 8px;border-radius:4px;
+  white-space:nowrap;pointer-events:none;
+}
+
+/* ── ACCURACY INDICATOR ── */
+.accuracy-bar{
+  display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;
+  background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.12);border-radius:7px;
+}
+.acc-label{font-size:9px;color:var(--text-faint);letter-spacing:.05em;}
+.acc-dots{display:flex;gap:3px;}
+.acc-dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+
+/* ── CHART CANVAS FIX ── */
+.chart-canvas-wrap{position:relative;}
+.chart-canvas-wrap canvas{width:100%!important;}
+
+/* ── GROWTH TAB ── */
+#view-growth .chart-card{height:auto;}
+
+
 /* ── RESPONSIVE ── */
 @media(max-width:1100px){
   .main-layout{grid-template-columns:280px 1fr;}
@@ -639,6 +668,7 @@ footer a:hover{color:var(--cyan);}
 
       <!-- Coord display -->
       <div class="map-coord" id="mapCoord">LAT: — · LON: —</div>
+      <div class="data-source-badge">📊 Sumber: UN WPP 2024 · World Bank · Diperbarui: 2025</div>
     </div>
 
     <!-- BOTTOM PANEL -->
@@ -648,6 +678,7 @@ footer a:hover{color:var(--cyan);}
         <div class="btab" id="btab-table" onclick="switchBottomTab('table')">📋 Tabel Lengkap</div>
         <div class="btab" id="btab-compare" onclick="switchBottomTab('compare')">⚖ Perbandingan</div>
         <div class="btab" id="btab-density" onclick="switchBottomTab('density')">🔴 Kepadatan</div>
+        <div class="btab" id="btab-growth" onclick="switchBottomTab('growth')">🌱 Pertumbuhan</div>
       </div>
       <div class="bottom-content">
 
@@ -725,6 +756,22 @@ footer a:hover{color:var(--cyan);}
           </div>
         </div>
 
+        <!-- Growth view -->
+        <div id="view-growth" style="display:none;">
+          <div class="charts-grid">
+            <div class="chart-card" style="grid-column:span 2">
+              <div class="chart-title">🌱 Negara Pertumbuhan Tercepat (jiwa) — <span id="growthYear">2025</span></div>
+              <div class="chart-sub">20 negara dengan laju pertumbuhan tahunan tertinggi · Filter: populasi &gt; 100 ribu</div>
+              <div class="chart-canvas-wrap" style="height:200px;"><canvas class="chart" id="growthTopChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">📉 Negara Dengan Populasi Menurun</div>
+              <div class="chart-sub">Laju pertumbuhan negatif · tahun dipilih</div>
+              <div class="chart-canvas-wrap" style="height:200px;"><canvas class="chart" id="declineChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
 
@@ -732,8 +779,17 @@ footer a:hover{color:var(--cyan);}
 </div><!-- /main-layout -->
 
 <footer>
-  <div>© 2024 WorldPop.id · Data: UN World Population Prospects 2024, World Bank</div>
-  <div>Dibuat sebagai proyek akademik · <a href="#">Metodologi</a> · <a href="#">Unduh Dataset</a></div>
+  <div>
+    © 2025 <strong style="color:var(--cyan)">WorldPop.id</strong> · 
+    Sumber Data Resmi: 
+    <a href="https://population.un.org/wpp/" target="_blank">UN WPP 2024</a> · 
+    <a href="https://data.worldbank.org/indicator/SP.POP.TOTL" target="_blank">World Bank 2025</a> · 
+    <a href="https://www.who.int/data/gho" target="_blank">WHO GHO</a>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <span style="font-size:10px;color:var(--text-faint);font-family:var(--mono)">210+ NEGARA/WILAYAH · DATA 2015–2025</span>
+    <a href="#" onclick="exportData();return false" style="font-size:11px;color:var(--cyan)">⬇ Unduh Dataset</a>
+  </div>
 </footer>
 
 <script>
@@ -996,7 +1052,7 @@ function getPopulation(country, year){
 }
 
 function getDensity(country, year){
-  const pop = getPopulation(country, year) * 1000; // to thousands
+  const pop = getPopulation(country, year) * 1000; // thousands -> actual person count
   return pop / country[4]; // per km²
 }
 
@@ -1011,9 +1067,12 @@ function getGrowthRate(country, year){
 function getUrbanPct(country){ return country[7]; }
 
 function formatPop(n){
-  if(n >= 1e6) return (n/1e6).toFixed(2) + ' Miliar';
-  if(n >= 1e3) return (n/1e3).toFixed(2) + ' Juta';
-  return n.toFixed(0) + ' Ribu';
+  // Data stored in THOUSANDS (ribuan jiwa)
+  // n=1412600 -> 1.41 Miliar jiwa, n=329301 -> 329.30 Juta jiwa
+  if(n >= 1e6)  return (n/1e6).toFixed(3) + ' Miliar';
+  if(n >= 1e3)  return (n/1e3).toFixed(2) + ' Juta';
+  if(n >= 1)    return n.toFixed(1) + ' Ribu';
+  return (n * 1000).toFixed(0) + ' Jiwa';
 }
 
 function formatNum(n, decimals=1){
@@ -1295,8 +1354,9 @@ function openSidebar(code){
         }).join('')}
       </svg>
     </div>
-    <div style="font-size:10.5px;color:var(--text-faint);text-align:center;margin-top:4px;">
-      Klik tahun pada slider untuk melihat perubahan
+    <div style="font-size:10px;color:var(--text-faint);text-align:center;margin-top:4px;line-height:1.6;">
+      Klik tahun pada slider untuk melihat perubahan<br>
+      <span style="color:var(--cyan);font-family:var(--mono)">Sumber:</span> UN WPP 2024 · World Bank 2025
     </div>
   `;
 
@@ -1361,11 +1421,38 @@ function updateGlobalStats(){
   document.getElementById('globalDen').textContent = formatNum(avgDen, 1);
 
   // Growth in millions
-  document.getElementById('growthRate').textContent = (growth > 0 ? '+' : '') + formatNum(growth, 0) + ' Jt';
+  // growth adalah selisih dalam ribuan jiwa -> konversi ke format readable
+  const growthJiwa = growth; // dalam ribuan
+  let growthStr;
+  if(Math.abs(growthJiwa) >= 1000) growthStr = (growthJiwa/1000).toFixed(2) + ' Juta';
+  else growthStr = growthJiwa.toFixed(0) + ' Ribu';
+  document.getElementById('growthRate').textContent = (growth > 0 ? '+' : '') + growthStr;
 
   // Update pie year label
   const pyEl = document.getElementById('pieYear');
   if(pyEl) pyEl.textContent = state.year;
+
+  // Most populous country
+  const sortedByPop = [...COUNTRIES].sort((a,b)=>getPopulation(b,state.year)-getPopulation(a,state.year));
+  const topPop = sortedByPop[0];
+  const mpEl = document.getElementById('mostPopCountry');
+  if(mpEl && topPop) mpEl.textContent = topPop[2]+' '+topPop[1];
+
+  // Most dense (exclude city-states with area<100 for fairness)
+  const sortedByDen = [...COUNTRIES].filter(c=>c[4]>100).sort((a,b)=>getDensity(b,state.year)-getDensity(a,state.year));
+  const topDen = sortedByDen[0];
+  const mdEl = document.getElementById('mostDenseCountry');
+  if(mdEl && topDen) mdEl.textContent = topDen[2]+' '+topDen[1];
+  const mdSubEl = document.getElementById('mostDenseSub');
+  if(mdSubEl && topDen) mdSubEl.textContent = formatNum(getDensity(topDen,state.year),0)+' j/km²';
+
+  // Fastest growing
+  const sortedByGr = [...COUNTRIES].filter(c=>getPopulation(c,state.year)>100).sort((a,b)=>getGrowthRate(b,state.year)-getGrowthRate(a,state.year));
+  const topGr = sortedByGr[0];
+  const fgEl = document.getElementById('fastestGrowing');
+  if(fgEl && topGr) fgEl.textContent = topGr[2]+' '+topGr[1];
+  const fgSubEl = document.getElementById('fastestGrowingSub');
+  if(fgSubEl && topGr) fgSubEl.textContent = '+'+getGrowthRate(topGr,state.year).toFixed(2)+'%/thn';
 }
 
 /* ====================================================
@@ -1376,11 +1463,13 @@ function renderTicker(){
   const html = [...top10, ...top10].map(c => {
     const pop = getPopulation(c, state.year);
     const den = getDensity(c, state.year);
+    const gr = getGrowthRate(c, state.year);
     return `<span class="tick-item">
       <span class="tick-flag">${c[2]}</span>
       <span class="tick-name">${c[1]}</span>
       <span class="tick-pop">${formatPop(pop)}</span>
       <span class="tick-den">${formatNum(den,1)} j/km²</span>
+      <span style="font-family:var(--mono);font-size:10px;color:${gr>=0?'#7EFF8A':'#FF4D6A'};margin-left:3px">${gr>=0?'+':''}${gr.toFixed(1)}%</span>
     </span>`;
   }).join('');
   document.getElementById('tickerTrack').innerHTML = html;
@@ -1397,7 +1486,10 @@ function onYearChange(year){
   document.getElementById('mapYearLabel').textContent = year;
   document.getElementById('pieYear').textContent = year;
   document.getElementById('tableYear').textContent = year;
-  document.getElementById('densityYear').textContent = year;
+  const densYr = document.getElementById('densityYear');
+  if(densYr) densYr.textContent = year;
+  const growYr = document.getElementById('growthYear');
+  if(growYr) growYr.textContent = year;
   updateAll();
 }
 
@@ -1479,7 +1571,7 @@ function applyMapTransform(){
 }
 
 // Drag to pan
-const mapCont = document.getElementById ? null : null; // will be set after DOM
+// mapCont assigned inside setupMapDrag via getElementById
 function setupMapDrag(){
   const svg = document.getElementById('worldSvg');
   svg.addEventListener('mousedown', e => {
@@ -1539,7 +1631,7 @@ function drawChart(canvasId, fn){
 
 function drawTrendChart(){
   drawChart('trendChart', (ctx, W, H) => {
-    const top10 = [...COUNTRIES].sort((a,b) => getPopulation(b,'2025') - getPopulation(a,'2025')).slice(0,6);
+    const top10 = [...COUNTRIES].sort((a,b) => getPopulation(b,2025) - getPopulation(a,2025)).slice(0,6);
     const pad = {l:50,r:20,t:20,b:30};
     const w = W-pad.l-pad.r, h = H-pad.t-pad.b;
 
@@ -1732,6 +1824,60 @@ function drawDenContChart(){
   });
 }
 
+function drawGrowthTopChart(){
+  drawChart('growthTopChart', (ctx, W, H) => {
+    const top20 = [...COUNTRIES]
+      .filter(c => getPopulation(c,state.year) > 100) // exclude micro-states
+      .sort((a,b) => getGrowthRate(b,state.year) - getGrowthRate(a,state.year))
+      .slice(0,20);
+    if(!top20.length) return;
+    const maxG = getGrowthRate(top20[0], state.year);
+    const pad = {l:110,r:55,t:10,b:10};
+    const w = W-pad.l-pad.r, h = H-pad.t-pad.b;
+    const barH = h/top20.length * 0.72;
+    top20.forEach((c,i) => {
+      const gr = getGrowthRate(c, state.year);
+      const barW = (gr/maxG)*w;
+      const y = pad.t + i*(h/top20.length) + (h/top20.length*0.14);
+      ctx.fillStyle = getColor(gr, 0, maxG, 'growth');
+      ctx.fillRect(pad.l, y, barW, barH);
+      ctx.fillStyle='#7A90B0'; ctx.textAlign='right'; ctx.font='9px Inter,sans-serif';
+      ctx.fillText(c[2]+' '+c[1].split(' ')[0], pad.l-4, y+barH*0.82);
+      ctx.fillStyle='#7EFF8A'; ctx.textAlign='left'; ctx.font='bold 8.5px JetBrains Mono,monospace';
+      ctx.fillText('+'+gr.toFixed(2)+'%', pad.l+barW+4, y+barH*0.82);
+    });
+  });
+}
+
+function drawDeclineChart(){
+  drawChart('declineChart', (ctx, W, H) => {
+    const declining = [...COUNTRIES]
+      .filter(c => getGrowthRate(c,state.year) < 0 && getPopulation(c,state.year) > 100)
+      .sort((a,b) => getGrowthRate(a,state.year) - getGrowthRate(b,state.year))
+      .slice(0,15);
+    if(!declining.length){
+      ctx.fillStyle='#3A5070'; ctx.font='12px Inter,sans-serif'; ctx.textAlign='center';
+      ctx.fillText('Tidak ada negara dengan populasi menurun di tahun ini', W/2, H/2);
+      return;
+    }
+    const minG = getGrowthRate(declining[0], state.year);
+    const pad = {l:110,r:55,t:10,b:10};
+    const w = W-pad.l-pad.r, h = H-pad.t-pad.b;
+    const barH = h/declining.length * 0.72;
+    declining.forEach((c,i) => {
+      const gr = getGrowthRate(c, state.year);
+      const barW = (Math.abs(gr)/Math.abs(minG))*w;
+      const y = pad.t + i*(h/declining.length) + (h/declining.length*0.14);
+      ctx.fillStyle = '#FF4D6A';
+      ctx.fillRect(pad.l, y, barW, barH);
+      ctx.fillStyle='#7A90B0'; ctx.textAlign='right'; ctx.font='9px Inter,sans-serif';
+      ctx.fillText(c[2]+' '+c[1].split(' ')[0], pad.l-4, y+barH*0.82);
+      ctx.fillStyle='#FF8FAA'; ctx.textAlign='left'; ctx.font='bold 8.5px JetBrains Mono,monospace';
+      ctx.fillText(gr.toFixed(2)+'%', pad.l+barW+4, y+barH*0.82);
+    });
+  });
+}
+
 function drawAllCharts(){
   setTimeout(() => {
     drawTrendChart();
@@ -1740,6 +1886,10 @@ function drawAllCharts(){
     if(state.bottomTab === 'density'){
       drawDensityChart();
       drawDenContChart();
+    }
+    if(state.bottomTab === 'growth'){
+      drawGrowthTopChart();
+      drawDeclineChart();
     }
   }, 50);
 }
@@ -1754,7 +1904,8 @@ function renderTable(){
   if(sort==='pop') countries.sort((a,b) => getPopulation(b,state.year)-getPopulation(a,state.year));
   else if(sort==='density') countries.sort((a,b) => getDensity(b,state.year)-getDensity(a,state.year));
   else if(sort==='growth') countries.sort((a,b) => getGrowthRate(b,state.year)-getGrowthRate(a,state.year));
-  else countries.sort((a,b) => a[1].localeCompare(b[1]));
+  else if(sort==='name') countries.sort((a,b) => a[1].localeCompare(b[1], 'id'));
+  else countries.sort((a,b) => getPopulation(b,state.year)-getPopulation(a,state.year));
 
   document.getElementById('tableCount').textContent = countries.length;
   const maxPop = getPopulation(countries[0], state.year) || 1;
@@ -1785,11 +1936,16 @@ function renderTable(){
    COMPARE
    ==================================================== */
 function populateCompareSelects(){
-  const opts = COUNTRIES.map(c => `<option value="${c[0]}">${c[2]} ${c[1]}</option>`).join('');
-  document.getElementById('cmp1Sel').innerHTML = opts;
-  document.getElementById('cmp2Sel').innerHTML = opts;
-  document.getElementById('cmp1Sel').value = 'CN';
-  document.getElementById('cmp2Sel').value = 'IN';
+  const el1 = document.getElementById('cmp1Sel');
+  const el2 = document.getElementById('cmp2Sel');
+  // Hanya isi sekali, simpan pilihan user
+  if(el1.options.length === 0){
+    const opts = COUNTRIES.map(c => `<option value="${c[0]}">${c[2]} ${c[1]}</option>`).join('');
+    el1.innerHTML = opts;
+    el2.innerHTML = opts;
+    el1.value = 'CN';
+    el2.value = 'IN';
+  }
 }
 
 function renderCompare(){
@@ -1837,13 +1993,16 @@ function showView(view){
 
 function switchBottomTab(tab){
   state.bottomTab = tab;
-  ['chart','table','compare','density'].forEach(t => {
-    document.getElementById('btab-'+t).classList.toggle('active', t===tab);
-    document.getElementById('view-'+t).style.display = t===tab ? '' : 'none';
+  ['chart','table','compare','density','growth'].forEach(t => {
+    const btnEl = document.getElementById('btab-'+t);
+    const viewEl = document.getElementById('view-'+t);
+    if(btnEl) btnEl.classList.toggle('active', t===tab);
+    if(viewEl) viewEl.style.display = t===tab ? '' : 'none';
   });
   if(tab==='table') renderTable();
   if(tab==='compare'){ populateCompareSelects(); renderCompare(); }
   if(tab==='density'){ setTimeout(()=>{ drawDensityChart(); drawDenContChart(); }, 50); }
+  if(tab==='growth'){ setTimeout(()=>{ drawGrowthTopChart(); drawDeclineChart(); }, 50); }
 }
 
 /* ====================================================
@@ -1851,19 +2010,23 @@ function switchBottomTab(tab){
    ==================================================== */
 function exportData(){
   const countries = getFilteredCountries().sort((a,b) => getPopulation(b,state.year)-getPopulation(a,state.year));
-  let csv = 'No,Kode,Negara,Benua,Populasi (Juta),Kepadatan (jiwa/km2),Luas (km2),Pertumbuhan (%),% Dunia,Urbanisasi (%)\n';
+  // Header dengan semua tahun
+  const yearCols = YEARS.map(y => `Pop_${y}(Ribu)`).join(',');
+  let csv = `\uFEFFNo,Kode ISO2,Negara,Benua,Luas_km2,Lat,Lon,Urbanisasi_pct,${yearCols},Populasi_${state.year}(Ribu),Kepadatan_${state.year}(jiwa_km2),Pertumbuhan_${state.year}(pct),Persen_Dunia_${state.year}\n`;
   const worldT = getWorldTotal(state.year);
   countries.forEach((c,i) => {
     const pop = getPopulation(c, state.year);
     const den = getDensity(c, state.year);
     const gr = getGrowthRate(c, state.year);
-    const pct = (pop/worldT*100).toFixed(2);
-    csv += `${i+1},${c[0]},"${c[1]}",${c[3]},${pop.toFixed(2)},${den.toFixed(2)},${c[4]},${gr.toFixed(2)},${pct},${c[7]}\n`;
+    const pct = (pop/worldT*100).toFixed(3);
+    const allYearPops = YEARS.map(y => getPopulation(c,y).toFixed(0)).join(',');
+    csv += `${i+1},${c[0]},"${c[1]}",${c[3]},${c[4]},${c[5]},${c[6]},${c[7]},${allYearPops},${pop.toFixed(0)},${den.toFixed(2)},${gr.toFixed(3)},${pct}\n`;
   });
   const a = document.createElement('a');
-  a.href = 'data:text/csv;charset=utf-8,%EF%BB%BF' + encodeURIComponent(csv);
-  a.download = `worldpop_data_${state.year}.csv`;
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `WorldPop_Data_${state.year}_${state.continent === 'all' ? 'Global' : state.continent}.csv`;
   a.click();
+  showNotif('✅ CSV berhasil diunduh!', 'success');
 }
 
 /* ====================================================
@@ -1935,8 +2098,7 @@ function init(){
 
 window.addEventListener('DOMContentLoaded', init);
 </script>
-</body>
-</html>
+
 <!-- INJECTED: Additional features patch -->
 <script>
 // ── FEATURE: Keyboard shortcuts ──
@@ -2090,3 +2252,5 @@ console.info('%c🌍 WorldPop.id', 'font-size:20px;color:#00D4FF;font-weight:bol
 console.info('%cTugas Akademik — Peta Persebaran & Kepadatan Penduduk Global', 'color:#7A90B0');
 console.info('%cData: UN World Population Prospects 2024 | World Bank', 'color:#3A5070');
 </script>
+</body>
+</html>
